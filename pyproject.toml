@@ -27,7 +27,7 @@ py-modules = [
 	"FER_plotter", "simulation_config", "simulation_service", "simulation_repository",
 	"artifact_provenance", "lut_repository", "h5_utilities", "constant_current_analysis",
 	"quick_check", "run_workflow", "manage_luts", "transmission_plotting", "plot_transmission",
-	"real_data_service", "peak_analysis_service", "fer_sim_config", "gui_app"
+	"real_data_service", "peak_analysis_service", "fer_sim_config", "FER_gui_app"
 ]
 
 [tool.setuptools.packages.find]

@@ -42,7 +42,7 @@ from PySide6.QtWidgets import (
     QApplication, QCheckBox, QComboBox, QFileDialog, QFormLayout, QHBoxLayout, QLabel, QLineEdit,
     QGridLayout, QGroupBox, QMainWindow, QPushButton, QScrollArea, QSlider,
     QSpinBox, QDoubleSpinBox, QStyle, QTabWidget, QTextBrowser, QTextEdit, QToolButton,
-    QProgressBar,
+    QProgressBar, QSplitter,
     QVBoxLayout, QWidget,
 )
 try:
@@ -94,86 +94,101 @@ class MainWindow(QMainWindow):
         self.setMinimumSize(760, 520)
         self.setFont(QFont("Segoe UI", 10))
         self.setStyleSheet("""
-            QMainWindow { background: #f4f6f6; color: #242d30; }
-            QWidget { color: #242d30; }
-            QTabWidget::pane { border: 0; background: #ffffff; }
+            QMainWindow, QDialog { background: #191c1e; }
+            QWidget { color: #edf2ef; background-color: #202426; }
+            QLabel, QCheckBox { background: transparent; }
+            QWidget:disabled { color: #9aaba6; }
+            QTabWidget::pane { border: 0; background: #202426; }
             QTabBar::tab {
-                background: #f4f6f6; color: #647176;
-                padding: 13px 20px; border: 0;
+                background: #191c1e; color: #b8c4bf;
+                padding: 10px 14px; border: 0;
                 border-bottom: 3px solid transparent;
             }
             QTabBar::tab:selected {
-                background: #ffffff; color: #087f78;
-                border-bottom-color: #087f78;
+                background: #262c2d; color: #8ee4c6;
+                border-bottom-color: #67cba8;
             }
-            QTabBar::tab:hover:!selected { background: #e9efef; }
+            QTabBar::tab:hover:!selected { background: #323938; }
             QLabel[role="title"] { font-size: 22px; font-weight: 600; }
             QLabel[role="section"] { font-size: 14px; font-weight: 600; }
-            QLabel[role="muted"] { color: #647176; }
+            QLabel[role="muted"] { color: #bac7c1; }
             QLabel[role="value"] {
-                color: #087f78; font-weight: 600; min-width: 75px;
+                color: #8ee4c6; font-weight: 600; min-width: 75px;
             }
             QGroupBox {
-                background: #ffffff; border: 1px solid #dce4e4;
+                background: #262b2d; border: 1px solid #48514f;
                 border-radius: 6px; margin-top: 14px; padding: 16px 12px 10px;
                 font-weight: 600;
             }
             QGroupBox::title {
                 subcontrol-origin: margin; left: 12px;
-                padding: 0 6px; color: #39484d;
+                padding: 0 6px; color: #d7e1dd;
             }
             QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox {
-                background: #ffffff; border: 1px solid #cdd8da;
+                background: #191d1e; border: 1px solid #55615e;
                 border-radius: 4px; padding: 6px 9px;
-                min-height: 24px; selection-background-color: #087f78;
+                min-height: 24px; selection-background-color: #365f51;
                 selection-color: #ffffff;
             }
             QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus {
-                border-color: #087f78; background: #f6fcfb;
+                border-color: #78dcb6; background: #202a26;
             }
             QComboBox QAbstractItemView {
-                background: #ffffff; color: #242d30;
-                selection-background-color: #def1ed; selection-color: #075e59;
+                background: #252c2a; color: #edf2ef;
+                selection-background-color: #365f51; selection-color: #ffffff;
             }
             QPushButton, QToolButton {
-                background: #ffffff; border: 1px solid #cdd8da;
+                background: #303638; border: 1px solid #56615d;
                 border-radius: 4px; padding: 7px 13px; min-height: 20px;
                 font-weight: 600;
             }
             QToolButton { padding: 0; }
             QPushButton:hover, QToolButton:hover {
-                background: #edf5f3; border-color: #94b8b2;
+                background: #3a4340; border-color: #7fb69e;
             }
-            QPushButton:pressed, QToolButton:pressed { background: #dcece8; }
-            QPushButton:focus, QToolButton:focus { border-color: #087f78; }
+            QPushButton:pressed, QToolButton:pressed { background: #394b43; }
+            QPushButton:focus, QToolButton:focus { border-color: #8ee4c6; }
             QPushButton[role="primary"] {
-                background: #087f78; color: #ffffff; border-color: #087f78;
+                background: #8ee4c6; color: #112a20; border-color: #8ee4c6;
             }
-            QPushButton[role="primary"]:hover { background: #066a64; }
-            QPushButton[role="primary"]:pressed { background: #055953; }
+            QPushButton[role="primary"]:hover { background: #a4ecd4; }
+            QPushButton[role="primary"]:pressed { background: #6ccba6; }
             QPushButton:disabled, QToolButton:disabled {
-                background: #edf0f0; color: #879398; border-color: #dce4e4;
+                background: #292d2e; color: #97a39e; border-color: #3c4441;
             }
             QSlider::groove:horizontal {
-                height: 4px; background: #dce4e4; border-radius: 2px;
+                height: 4px; background: #49524e; border-radius: 2px;
             }
-            QSlider::sub-page:horizontal { background: #087f78; border-radius: 2px; }
+            QSlider::sub-page:horizontal { background: #63bc9e; border-radius: 2px; }
             QSlider::handle:horizontal {
-                background: #087f78; border: 2px solid #ffffff;
+                background: #98e3c6; border: 2px solid #202426;
                 width: 14px; height: 14px; margin: -7px 0; border-radius: 8px;
             }
-            QSlider::handle:horizontal:hover { background: #055953; }
+            QSlider::handle:horizontal:hover { background: #b5f1da; }
             QProgressBar {
                 min-height: 8px; max-height: 8px;
-                border: 0; background: #dce4e4; border-radius: 4px;
+                border: 0; background: #49524e; border-radius: 4px;
             }
-            QProgressBar::chunk { background: #087f78; border-radius: 4px; }
+            QProgressBar::chunk { background: #74cba8; border-radius: 4px; }
             QTextEdit {
-                background: #f6f8f8; border: 1px solid #dce4e4;
-                border-radius: 4px; padding: 8px; color: #45565b;
+                background: #191d1e; border: 1px solid #48514f;
+                border-radius: 4px; padding: 8px; color: #d7e1dd;
             }
-            QScrollArea { border: 0; background: #ffffff; }
-            QScrollArea > QWidget > QWidget { background: #ffffff; }
+            QScrollArea { border: 0; }
+            QScrollBar { background: #191d1e; border: none; }
+            QScrollBar:vertical { width: 12px; }
+            QScrollBar:horizontal { height: 12px; }
+            QScrollBar::handle { background: #66746d; border-radius: 4px; margin: 2px; }
+            QScrollBar::handle:vertical { min-height: 24px; }
+            QScrollBar::handle:horizontal { min-width: 24px; }
+            QScrollBar::handle:hover { background: #91ab9f; }
+            QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; }
+            QScrollBar::add-page, QScrollBar::sub-page { background: transparent; }
+            QTableView, QListView { background: #202426; alternate-background-color: #292e30;
+                gridline-color: #424a47; selection-background-color: #365f51; selection-color: white; }
+            QHeaderView::section { background: #303638; color: #dbe6e0; padding: 5px; border: 1px solid #454d49; }
+            QSplitter::handle { background: #4e5d56; border-radius: 3px; margin: 1px; }
+            QSplitter::handle:hover, QSplitter::handle:pressed { background: #8ee4c6; }
             QToolTip {
                 background: #242d30; color: #ffffff;
                 border: 0; padding: 5px 8px;
@@ -508,7 +523,7 @@ class MainWindow(QMainWindow):
         self.math_browser.setAccessibleName("Mathematical model reference")
         self.math_browser.setOpenExternalLinks(False)
         self.math_browser.setStyleSheet(
-            "QTextBrowser { background: #ffffff; border: 0; padding: 8px; }"
+            "QTextBrowser { background: #202426; border: 0; padding: 8px; }"
         )
         self.math_browser.setHtml(math_reference_html())
         self.math_topics.currentIndexChanged.connect(self._scroll_math_topic)
@@ -652,7 +667,7 @@ class MainWindow(QMainWindow):
             x=data["bias (mV)"],
             y=data["lockin-x (mV)"],
             mode="lines",
-            line={"color": "#d62728"},
+            line={"color": "#ff9988"},
         ))
         figure.update_layout(
             title=f"Real FER spectrum: {spectrum.path.name}",
@@ -692,7 +707,20 @@ class MainWindow(QMainWindow):
             self._set_real_data_path(path)
 
     def _build_simulated_data_tab(self, web_engine_view):
-        page, layout = self._page("Simulated data")
+        page, page_layout = self._page("Simulated data")
+        splitter = QSplitter(Qt.Orientation.Vertical)
+        splitter.setChildrenCollapsible(False)
+        splitter.setHandleWidth(8)
+        page_layout.addWidget(splitter, stretch=1)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setMinimumHeight(64)
+        controls_page = QWidget()
+        layout = QVBoxLayout(controls_page)
+        layout.setAlignment(Qt.AlignmentFlag.AlignTop)
+        layout.setContentsMargins(0, 0, 4, 0)
+        scroll.setWidget(controls_page)
+        splitter.addWidget(scroll)
         self.simulation_page = page
         controls = QHBoxLayout()
 
@@ -874,7 +902,12 @@ class MainWindow(QMainWindow):
         else:
             self.simulated_plot_view = web_engine_view()
             self.simulated_host = PlotlyHost(self.simulated_plot_view, self.plot_document)
-        layout.addWidget(self.simulated_plot_view, stretch=1)
+        self.simulated_plot_view.setMinimumHeight(100)
+        splitter.addWidget(self.simulated_plot_view)
+        splitter.setStretchFactor(0, 0)
+        splitter.setStretchFactor(1, 1)
+        splitter.setSizes([196, 400])
+        splitter.handle(1).setToolTip("Drag to resize controls and plot")
         self.tabs.addTab(page, "Simulated Data")
 
     def _slider_value_editor(self, on_commit):
@@ -882,7 +915,7 @@ class MainWindow(QMainWindow):
         editor.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
         editor.setFixedWidth(110)
         # Keep slider rows as short as the former labels so small windows retain plot height.
-        editor.setStyleSheet("padding: 1px 6px; min-height: 0px; color: #087f78; font-weight: 600;")
+        editor.setStyleSheet("padding: 1px 6px; min-height: 0px; color: #8ee4c6; font-weight: 600;")
         editor.setToolTip("Type a value and press Enter; snaps to the nearest grid point")
         editor.editingFinished.connect(on_commit)
         return editor
@@ -1088,7 +1121,7 @@ class MainWindow(QMainWindow):
                 x=data.voltage,
                 y=plot_values,
                 mode="lines+markers",
-                line={"color": "#1f77b4"},
+                line={"color": "#79c5ff"},
                 marker={"size": 4},
             ))
             figure.update_layout(
@@ -1101,7 +1134,7 @@ class MainWindow(QMainWindow):
                 figure.data[0].name = f"Simulated {constant_quantity} | RF {rf_value:.4g} V"
                 figure.add_scatter(x=spectrum.data["bias (V)"], y=spectrum.data["lockin-x (mV)"],
                                    name=f"Measured: {spectrum.path.name} | {rf_label}",
-                                   mode="lines", line={"color": "#b64132"}, yaxis="y2")
+                                   mode="lines", line={"color": "#ff9988"}, yaxis="y2")
                 figure.update_layout(yaxis2={"title": "Lock-in X (mV)", "overlaying": "y",
                                              "side": "right", "showgrid": False, "automargin": True},
                                      legend={"orientation": "h", "y": -0.22})
@@ -1163,14 +1196,14 @@ class MainWindow(QMainWindow):
     @staticmethod
     def _style_plot(figure):
         figure.update_layout(
-            template="plotly_white",
-            font={"family": "Segoe UI, sans-serif", "size": 13, "color": "#39484d"},
+            template="plotly_dark",
+            font={"family": "Segoe UI, sans-serif", "size": 13, "color": "#e3ece7"},
             title={"font": {"size": 16}, "x": 0.02, "xanchor": "left"},
-            paper_bgcolor="#ffffff",
-            plot_bgcolor="#f6f8f8",
+            paper_bgcolor="#202426",
+            plot_bgcolor="#191d1e",
             margin={"l": 56, "r": 30, "t": 54, "b": 50},
-            xaxis={"automargin": True, "gridcolor": "#e3e9e9", "zerolinecolor": "#cdd8da"},
-            yaxis={"automargin": True, "gridcolor": "#e3e9e9", "zerolinecolor": "#cdd8da"},
+            xaxis={"automargin": True, "gridcolor": "#3c4542", "zerolinecolor": "#58635d"},
+            yaxis={"automargin": True, "gridcolor": "#3c4542", "zerolinecolor": "#58635d"},
         )
 
     def _constant_current_heatmap_data(self, quantity="dI/dV"):

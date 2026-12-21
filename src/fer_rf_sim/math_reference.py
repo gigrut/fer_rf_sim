@@ -704,11 +704,11 @@ def math_reference_html() -> str:
         for anchor, title, body in MATH_SECTIONS
     )
     return f"""<html><head><style>
-        body {{ color: #242d30; font-family: 'Segoe UI'; font-size: 11pt; }}
-        h2 {{ color: #075e59; font-size: 15pt; margin-top: 24px; }}
-        h3 {{ color: #39484d; font-size: 12pt; margin-top: 16px; }}
+        body {{ color: #edf2ef; font-family: 'Segoe UI'; font-size: 11pt; }}
+        h2 {{ color: #8ee4c6; font-size: 15pt; margin-top: 24px; }}
+        h3 {{ color: #dbe6e0; font-size: 12pt; margin-top: 16px; }}
         p {{ margin-top: 10px; margin-bottom: 10px; }}
-        p.equation {{ font-family: 'Cambria'; font-size: 12pt; color: #172e29; }}
-        a {{ color: #087f78; }}
-        th {{ color: #075e59; }}
+        p.equation {{ font-family: 'Cambria'; font-size: 12pt; color: #efdbaf; }}
+        a {{ color: #8ee4c6; }}
+        th {{ color: #8ee4c6; }}
         </style></head><body><h2>Contents</h2>{contents}{sections}</body></html>"""

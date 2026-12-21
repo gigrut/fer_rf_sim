@@ -14,7 +14,7 @@ class PlotlyDocument:
         self.path = Path(self.directory.name) / "plot.html"
         self.path.write_text(
             '<!doctype html><html><head><meta charset="utf-8"><style>'
-            'html,body,#fer-plot{height:100%;width:100%;margin:0;}</style></head>'
+            'html,body,#fer-plot{height:100%;width:100%;margin:0;background:#202426;}</style></head>'
             '<body><div id="fer-plot"></div><script>' + get_plotlyjs() + '</script><script>'
             'new ResizeObserver(() => {const plot = document.getElementById("fer-plot");'
             'if (plot.data) Plotly.Plots.resize(plot);}).observe(document.body);'

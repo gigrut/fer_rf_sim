@@ -246,7 +246,7 @@ def test_plot_theme_preserves_axis_titles():
     assert figure.layout.xaxis.title.text == "Bias (V)"
     assert figure.layout.yaxis.title.text == "Current"
     assert figure.layout.xaxis.automargin is True
-    assert figure.layout.paper_bgcolor == "#ffffff"
+    assert figure.layout.paper_bgcolor == "#202426"
 
 
 @pytest.mark.parametrize("size", [(1100, 740), (760, 520)])

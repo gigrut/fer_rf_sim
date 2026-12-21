@@ -7,7 +7,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QAbstractItemView, QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog, QGridLayout, QHBoxLayout,
     QHeaderView, QLabel, QLineEdit, QPushButton, QScrollArea, QSizePolicy,
-    QSpinBox, QStyle, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
+    QSpinBox, QSplitter, QStyle, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
 )
 
 from .peaks import (
@@ -102,8 +102,9 @@ class PeakAnalysisPanel:
         self.peak_spectrum = self._combo([])
         peak_layout.addWidget(self.peak_spectrum)
         self.peak_status = self._status(peak_layout)
-        self.peak_plot_view, self.peak_host = self._plot(peak_layout, web_engine_view)
-        self.peak_table = self._table(peak_layout, [
+        peak_split = self._result_splitter(peak_layout)
+        self.peak_plot_view, self.peak_host = self._plot(peak_split, web_engine_view)
+        self.peak_table = self._table(peak_split, [
             "Position (V)", "Height", "Prominence", "Width (V)",
         ])
 
@@ -128,13 +129,15 @@ class PeakAnalysisPanel:
         rf_settings.addWidget(self.rf_export_button, 3, 1)
         rf_layout.addLayout(rf_settings)
         self.rf_status = self._status(rf_layout)
-        self.rf_plot_view, self.rf_host = self._plot(rf_layout, web_engine_view)
-        self.rf_table = self._table(rf_layout, [
+        rf_split = self._result_splitter(rf_layout)
+        self.rf_plot_view, self.rf_host = self._plot(rf_split, web_engine_view)
+        self.rf_table = self._table(rf_split, [
             "Spectrum", "Track", "RF (V peak)", "Position (V)", "Shift (V)",
             "Height", "Prominence", "Width (V)", "Signal unit",
         ])
-        peak_layout.addStretch()
-        rf_layout.addStretch()
+        for splitter in (peak_split, rf_split):
+            splitter.setSizes([320, 160])
+            splitter.handle(1).setToolTip("Drag to resize plot and table")
 
         self.peak_source.currentIndexChanged.connect(self._source_changed)
         self.rf_source.currentIndexChanged.connect(self._rf_source_changed)
@@ -205,6 +208,15 @@ class PeakAnalysisPanel:
         layout.addWidget(status)
         return status
 
+    @staticmethod
+    def _result_splitter(layout):
+        splitter = QSplitter(Qt.Orientation.Vertical)
+        splitter.setChildrenCollapsible(False)
+        splitter.setMinimumHeight(460)
+        splitter.setHandleWidth(8)
+        layout.addWidget(splitter, stretch=1)
+        return splitter
+
     def _plot(self, layout, web_engine_view):
         host = None
         if web_engine_view is None or self.window.plot_document is None:
@@ -212,8 +224,7 @@ class PeakAnalysisPanel:
             view.setProperty("role", "muted")
         else:
             view = web_engine_view()
-            view.setMinimumHeight(220)
-            view.setMaximumHeight(340)
+            view.setMinimumHeight(125)
             host = PlotlyHost(view, self.window.plot_document, lazy=True)
         view.hide()
         layout.addWidget(view)
@@ -229,8 +240,7 @@ class PeakAnalysisPanel:
         table.verticalHeader().hide()
         table.horizontalHeader().setSectionResizeMode(QHeaderView.Interactive)
         table.horizontalHeader().setStretchLastSection(True)
-        table.setMinimumHeight(140)
-        table.setMaximumHeight(260)
+        table.setMinimumHeight(78)
         table.setMinimumWidth(0)
         table.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
         layout.addWidget(table)
@@ -431,7 +441,7 @@ class PeakAnalysisPanel:
     @staticmethod
     def _style_figure(figure):
         figure.update_layout(
-            template="plotly_white", margin=dict(l=60, r=20, t=30, b=50),
+            template="plotly_dark", paper_bgcolor="#202426", plot_bgcolor="#191d1e", margin=dict(l=60, r=20, t=30, b=50),
             font=dict(family="Segoe UI", size=12), legend=dict(orientation="h"),
         )
 

@@ -187,7 +187,7 @@ class SciencePanel:
         except (ValueError, OSError) as error:
             self.status.setText(str(error))
             return
-        figure.update_layout(template="plotly_white", margin=dict(l=55, r=30, t=38, b=45),
+        figure.update_layout(template="plotly_dark", paper_bgcolor="#202426", plot_bgcolor="#191d1e", margin=dict(l=55, r=30, t=38, b=45),
                              legend=dict(orientation="h", y=-.16))
         self.status.setText(caption)
         if self.host is not None:
