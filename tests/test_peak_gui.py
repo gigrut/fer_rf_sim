@@ -56,6 +56,11 @@ def test_peak_extraction_real_and_simulated(application, sources):
     try:
         window.load_artifact(artifact)
         panel.peak_mode.setCurrentText("fixed-height dI/dV")
+        assert panel.auto_prominence.isChecked() and not panel.peak_prominence.isEnabled()
+        panel.extract_button.click()
+        assert panel.peak_table.rowCount() == 1 and "auto prominence" in panel.peak_status.text()
+        panel.auto_prominence.click()
+        assert not panel.peak_results and panel.peak_prominence.isEnabled()
         panel.peak_prominence.setValue(.1)
         panel.extract_button.click()
         assert len(panel.peak_results) == 3

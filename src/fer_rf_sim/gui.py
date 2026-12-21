@@ -2,7 +2,7 @@
 
 import sys
 
-TAB_NAMES = ("Config + Run", "Simulated Data", "Real Data", "Peak Extraction", "RF Dependence")
+TAB_NAMES = ("Config + Run", "Simulated Data", "Real Data", "Peak Extraction", "RF Dependence", "Scientific Plots", "Math Reference")
 
 
 def run_gui():

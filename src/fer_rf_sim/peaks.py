@@ -33,6 +33,7 @@ class PeakSpectrum:
 class SpectrumPeaks:
     spectrum: PeakSpectrum
     peaks: PeakResult
+    auto_thresholds: tuple[float, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -78,7 +79,12 @@ def real_peak_spectra(spectra) -> list[PeakSpectrum]:
     """Normalize measured lock-in spectra to volts, preserving explicit RF metadata."""
     results = []
     for spectrum in spectra:
-        data = spectrum.data.sort_values("bias (V)")
+        data = spectrum.data
+        steps = np.diff(data["bias (V)"].to_numpy(dtype=float))
+        if np.any(steps == 0) and (np.all(steps >= 0) or np.all(steps <= 0)):
+            data = data.groupby("bias (V)", as_index=False)["lockin-x (V)"].median()
+        else:
+            data = data.sort_values("bias (V)")
         results.append(PeakSpectrum(
             str(spectrum.path), data["bias (V)"].to_numpy(dtype=float),
             data["lockin-x (V)"].to_numpy(dtype=float), spectrum.rf_amplitude, "V",
@@ -194,10 +200,15 @@ def extract_spectra(spectra, **options) -> list[SpectrumPeaks]:
         finite_indices = np.flatnonzero(np.isfinite(signal))
         segments = np.split(finite_indices, np.flatnonzero(np.diff(finite_indices) > 1) + 1)
         parts = []
+        thresholds = []
         for segment in segments:
             if segment.size < 3:
                 continue
-            peaks = detect_peaks(voltage[segment], signal[segment], **options)
+            segment_options = options
+            if isinstance(options.get("prominence"), str) and options["prominence"] == "auto":
+                thresholds.append(_auto_prominence(signal[segment]))
+                segment_options = dict(options, prominence=thresholds[-1])
+            peaks = detect_peaks(voltage[segment], signal[segment], **segment_options)
             parts.append(PeakResult(
                 index=segment[peaks.index], position=peaks.position, height=peaks.height,
                 prominence=peaks.prominence, width=peaks.width,
@@ -210,8 +221,20 @@ def extract_spectra(spectra, **options) -> list[SpectrumPeaks]:
                 np.concatenate([getattr(part, name) for part in parts])
                 if parts else np.array([], dtype=dtype)
             )
-        results.append(SpectrumPeaks(spectrum, PeakResult(**combined)))
+        results.append(SpectrumPeaks(spectrum, PeakResult(**combined), tuple(thresholds)))
     return results
+
+
+def _auto_prominence(signal):
+    """Prominence floor in signal units for one contiguous finite segment."""
+    low, high = np.percentile(signal, [5, 95])
+    floor = 0.04 * (high - low)
+    if signal.size < 9:
+        return float(floor)
+    curvature = np.diff(signal, n=2)
+    mad = np.median(np.abs(curvature - np.median(curvature)))
+    noise_sigma = mad / (0.67448975 * np.sqrt(6.0))
+    return float(max(floor, 6.0 * noise_sigma))
 
 
 def detect_peaks(
@@ -239,6 +262,10 @@ def detect_peaks(
         raise ValueError("width_reference must be between zero and one")
 
     signal = y if polarity == "positive" else -y
+    if isinstance(prominence, str):
+        if prominence != "auto":
+            raise ValueError("prominence must be numeric, None, or 'auto'")
+        prominence = _auto_prominence(signal)
     indices, properties = find_peaks(
         signal,
         prominence=(None, None) if prominence is None else prominence,

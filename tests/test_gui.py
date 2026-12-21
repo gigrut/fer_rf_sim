@@ -315,6 +315,45 @@ def test_constant_current_dzdv_views_match_peak_extraction(application, artifact
         window.close()
 
 
+def test_compare_measured_spectra_with_simulation(application, artifact, tmp_path):
+    from types import SimpleNamespace
+
+    with h5py.File(artifact, "r+") as output:
+        output["I"][:, :, 0] = [[2e-9, 3e-9, 4e-9], [1e-10, 2e-10, 3e-10]]
+    for name, signal in [("first", 3), ("second", 7)]:
+        (tmp_path / f"{name}.csv").write_text(f"bias (mV),lockin-x (mV)\n100,{signal}\n800,4\n")
+    window = make_window()
+    figures = []
+    window.simulated_host = SimpleNamespace(update=figures.append, close=lambda: None)
+    try:
+        window.load_artifact(artifact)
+        window.simulated_view_type.setCurrentText("Constant-current dI/dV trace")
+        baseline = figures[-1].data[0]
+        assert np.isfinite(baseline.y).any()
+        window._set_real_data_path(tmp_path)
+        assert window.overlay_enabled.isEnabled()
+        window.tabs.setCurrentWidget(window.measured_page)
+        window.compare_button.click()
+        assert window.tabs.currentWidget() == window.simulation_page
+        simulated, measured = figures[-1].data
+        np.testing.assert_allclose(simulated.y, baseline.y, equal_nan=True)
+        np.testing.assert_allclose(measured.x, [0.1, 0.8])
+        np.testing.assert_allclose(measured.y, [3, 4])
+        assert measured.yaxis == "y2" and figures[-1].layout.yaxis2.overlaying == "y"
+        window.overlay_spectrum.setCurrentIndex(1)
+        assert window.real_spectrum_index.value() == 2
+        assert "second.csv" in figures[-1].data[1].name
+        np.testing.assert_allclose(figures[-1].data[1].y, [7, 4])
+        window.simulated_view_type.setCurrentText("Constant-current dZ/dV trace")
+        assert len(figures[-1].data) == 2
+        window.overlay_enabled.click()
+        assert len(figures[-1].data) == 1
+        window.simulated_view_type.setCurrentText("Current heatmap")
+        assert window.overlay_controls.isHidden() and figures[-1].data[0].type == "heatmap"
+    finally:
+        window.close()
+
+
 def test_heatmap_color_range_clip_and_manual(application, tmp_path):
     from types import SimpleNamespace
 

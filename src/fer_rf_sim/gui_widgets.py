@@ -16,6 +16,7 @@ from fer_rf_sim.service import SimulationConfig, SimulationRunner
 from .config import load_config
 from .math_reference import MATH_SECTIONS, math_reference_html
 from .peak_widgets import PeakAnalysisPanel
+from .science_widgets import SciencePanel
 from .peaks import _finite_gradient
 from .plotly_host import PlotlyDocument, PlotlyHost
 from .quadrature import chebyshev_phases
@@ -30,6 +31,7 @@ TAB_NAMES = (
     "Real Data",
     "Peak Extraction",
     "RF Dependence",
+    "Scientific Plots",
     "Math Reference",
 )
 
@@ -197,9 +199,13 @@ class MainWindow(QMainWindow):
         self._build_config_tab()
         self._build_simulated_data_tab(web_engine_view)
         self._build_real_data_tab(web_engine_view)
+        self._render_simulated_plot()
         self.peak_analysis = PeakAnalysisPanel(self, web_engine_view)
         self.tabs.addTab(self.peak_analysis.peak_page, "Peak Extraction")
         self.tabs.addTab(self.peak_analysis.rf_page, "RF Dependence")
+        self.science = SciencePanel(self, web_engine_view)
+        self.tabs.addTab(self.science.page, "Scientific Plots")
+        self.tabs.currentChanged.connect(lambda _: self.science.sync() if self.tabs.currentWidget() == self.science.page else None)
         self._build_math_tab()
 
     @staticmethod
@@ -517,7 +523,8 @@ class MainWindow(QMainWindow):
             self.math_browser.scrollToAnchor(anchor)
 
     def _build_real_data_tab(self, web_engine_view):
-        page, layout = self._page("Real spectra")
+        page, layout = self._page("Measured spectra")
+        self.measured_page = page
 
         sources = QHBoxLayout()
         select_file = QPushButton("Select real-data CSV")
@@ -528,6 +535,10 @@ class MainWindow(QMainWindow):
         select_directory.setIcon(self.style().standardIcon(QStyle.SP_DirOpenIcon))
         select_directory.clicked.connect(self._select_real_data_directory)
         sources.addWidget(select_directory)
+        self.compare_button = QPushButton("Compare with simulation")
+        self.compare_button.setEnabled(False)
+        self.compare_button.clicked.connect(self._compare_with_simulation)
+        sources.addWidget(self.compare_button)
         sources.addStretch()
         layout.addLayout(sources)
 
@@ -590,6 +601,13 @@ class MainWindow(QMainWindow):
             self.real_spectra = load_real_data(path, rf_mapping=REAL_DATA_RF_MAPPING)
         except (FileNotFoundError, ValueError, OSError) as error:
             self.real_spectra = []
+            self.overlay_spectrum.clear()
+            self.compare_button.setEnabled(False)
+            self.real_spectrum_value.setText("No spectrum selected")
+            if self.real_host is not None:
+                import plotly.graph_objects as go
+                self.real_host.update(go.Figure())
+            self._render_simulated_plot()
             self.real_data_status.setText(f"Could not load real data: {error}")
             if hasattr(self, "peak_analysis"):
                 self.peak_analysis.refresh_inputs()
@@ -603,6 +621,12 @@ class MainWindow(QMainWindow):
         self.real_spectrum_index.setRange(1, max(len(self.real_spectra), 1))
         self.real_spectrum_index.setValue(1)
         self.real_spectrum_index.blockSignals(False)
+        self.overlay_spectrum.blockSignals(True)
+        self.overlay_spectrum.clear()
+        self.overlay_spectrum.addItems([item.path.name for item in self.real_spectra])
+        self.overlay_spectrum.blockSignals(False)
+        self.compare_button.setEnabled(bool(self.real_spectra))
+        self.overlay_enabled.setEnabled(bool(self.real_spectra))
         self.real_data_status.setText(
             f"Loaded {len(self.real_spectra)} real spectra from:\n{path}"
         )
@@ -616,6 +640,9 @@ class MainWindow(QMainWindow):
         import plotly.graph_objects as go
 
         spectrum = self.real_spectra[self.real_spectrum_slider.value()]
+        self.overlay_spectrum.setCurrentIndex(self.real_spectrum_slider.value())
+        if self.overlay_enabled.isChecked() and self.simulated_view_type.currentText().endswith("trace"):
+            self._render_simulated_plot()
         data = spectrum.data
         rf_label = "unknown" if spectrum.rf_amplitude is None else f"{spectrum.rf_amplitude:.2f} V peak"
         self.real_spectrum_value.setText(f"{spectrum.path.name} | RF {rf_label}")
@@ -634,6 +661,16 @@ class MainWindow(QMainWindow):
         )
         self._style_plot(figure)
         self.real_host.update(figure)
+
+    def _compare_with_simulation(self):
+        if self.simulated_data is None:
+            self._select_simulation_for_plot()
+        if self.simulated_data is None:
+            return
+        if not self.simulated_view_type.currentText().endswith("trace"):
+            self.simulated_view_type.setCurrentText("Constant-current dI/dV trace")
+        self.overlay_enabled.setChecked(True)
+        self.tabs.setCurrentWidget(self.simulation_page)
 
     def _select_real_data_file(self):
         path, _ = QFileDialog.getOpenFileName(
@@ -656,9 +693,10 @@ class MainWindow(QMainWindow):
 
     def _build_simulated_data_tab(self, web_engine_view):
         page, layout = self._page("Simulated data")
+        self.simulation_page = page
         controls = QHBoxLayout()
 
-        select = QPushButton("Select HDF5")
+        select = QPushButton("Open simulation HDF5")
         select.setIcon(self.style().standardIcon(QStyle.SP_DialogOpenButton))
         select.clicked.connect(self._select_simulation_for_plot)
         controls.addWidget(select)
@@ -677,11 +715,33 @@ class MainWindow(QMainWindow):
         ])
         self.simulated_view_type.currentTextChanged.connect(self._render_simulated_plot)
         self.simulated_view_type.setMinimumWidth(285)
+        controls.addWidget(QLabel("Plot"))
         controls.addWidget(self.simulated_view_type)
         controls.addStretch()
         layout.addLayout(controls)
 
-        axis_controls = QHBoxLayout()
+        self.overlay_controls = QWidget()
+        overlay_row = QHBoxLayout(self.overlay_controls)
+        overlay_row.setContentsMargins(0, 0, 0, 0)
+        self.overlay_enabled = QCheckBox("Overlay measured spectrum")
+        self.overlay_enabled.toggled.connect(self._render_simulated_plot)
+        overlay_row.addWidget(self.overlay_enabled)
+        self.overlay_spectrum = QComboBox()
+        self.overlay_spectrum.setAccessibleName("Measured spectrum to overlay")
+        self.overlay_spectrum.setPlaceholderText("No measured spectra loaded")
+        self.overlay_spectrum.currentIndexChanged.connect(
+            lambda index: self.real_spectrum_slider.setValue(index) if index >= 0 else None
+        )
+        overlay_row.addWidget(self.overlay_spectrum, stretch=1)
+        measured = QPushButton("Open Real Data tab")
+        measured.clicked.connect(lambda: self.tabs.setCurrentWidget(self.measured_page))
+        overlay_row.addWidget(measured)
+        layout.addWidget(self.overlay_controls)
+        self.overlay_controls.hide()
+
+        self.axis_controls = QWidget()
+        axis_controls = QHBoxLayout(self.axis_controls)
+        axis_controls.setContentsMargins(0, 0, 0, 0)
         self.simulated_x_axis = QComboBox()
         self.simulated_y_axis = QComboBox()
         for selector in (self.simulated_x_axis, self.simulated_y_axis):
@@ -721,7 +781,7 @@ class MainWindow(QMainWindow):
             editor.editingFinished.connect(self._render_simulated_plot)
             axis_controls.addWidget(editor)
         axis_controls.addStretch()
-        layout.addLayout(axis_controls)
+        layout.addWidget(self.axis_controls)
 
         rf_controls = QHBoxLayout()
         rf_label = QLabel("RF amplitude")
@@ -897,6 +957,11 @@ class MainWindow(QMainWindow):
 
     def _render_simulated_plot(self, *_):
         plot_type = self.simulated_view_type.currentText()
+        trace_view = plot_type.endswith("trace")
+        self.overlay_controls.setVisible(trace_view)
+        self.axis_controls.setVisible(not trace_view)
+        self.overlay_enabled.setEnabled(bool(self.real_spectra))
+        self.overlay_spectrum.setEnabled(bool(self.real_spectra) and self.overlay_enabled.isChecked())
         probability_view = plot_type.startswith("Tunneling probability")
         constant_current_view = plot_type.startswith("Constant-current")
         grid_heatmap = plot_type in (
@@ -1030,6 +1095,16 @@ class MainWindow(QMainWindow):
                 xaxis_title="DC bias (V)",
                 yaxis_title=constant_label,
             )
+            if self.overlay_enabled.isChecked() and self.real_spectra:
+                spectrum = self.real_spectra[self.real_spectrum_slider.value()]
+                rf_label = "RF unknown" if spectrum.rf_amplitude is None else f"RF {spectrum.rf_amplitude:.4g} V"
+                figure.data[0].name = f"Simulated {constant_quantity} | RF {rf_value:.4g} V"
+                figure.add_scatter(x=spectrum.data["bias (V)"], y=spectrum.data["lockin-x (mV)"],
+                                   name=f"Measured: {spectrum.path.name} | {rf_label}",
+                                   mode="lines", line={"color": "#b64132"}, yaxis="y2")
+                figure.update_layout(yaxis2={"title": "Lock-in X (mV)", "overlaying": "y",
+                                             "side": "right", "showgrid": False, "automargin": True},
+                                     legend={"orientation": "h", "y": -0.22})
         if color_mapped:
             zmin, zmax = self._simulated_color_limits(plot_values)
             if zmin is not None:
@@ -1260,7 +1335,7 @@ class MainWindow(QMainWindow):
             event.ignore()
             return
         self.peak_analysis.close()
-        for host in (self.simulated_host, self.real_host):
+        for host in (self.simulated_host, self.real_host, self.science.host):
             if host is not None:
                 host.close()
         if self.plot_document is not None:

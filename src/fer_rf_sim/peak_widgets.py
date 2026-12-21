@@ -5,7 +5,7 @@ from dataclasses import replace
 import numpy as np
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QAbstractItemView, QComboBox, QDoubleSpinBox, QFileDialog, QGridLayout,
+    QAbstractItemView, QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog, QGridLayout, QHBoxLayout,
     QHeaderView, QLabel, QLineEdit, QPushButton, QScrollArea, QSizePolicy,
     QSpinBox, QStyle, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
 )
@@ -44,9 +44,19 @@ class PeakAnalysisPanel:
         self.peak_height = self._combo([])
         self.peak_polarity = self._combo(["positive", "negative"])
         self.peak_prominence = QDoubleSpinBox()
-        self.peak_prominence.setDecimals(8)
+        self.peak_prominence.setDecimals(12)
         self.peak_prominence.setRange(0.0, 1e9)
         self.peak_prominence.setValue(0.0)
+        self.auto_prominence = QCheckBox("Auto")
+        self.auto_prominence.setChecked(True)
+        self.auto_prominence.setToolTip("Estimate prominence from noise and signal range in each finite segment")
+        self.peak_prominence.setDisabled(True)
+        self.auto_prominence.toggled.connect(self.peak_prominence.setDisabled)
+        prominence_field = QWidget()
+        prominence_row = QHBoxLayout(prominence_field)
+        prominence_row.setContentsMargins(0, 0, 0, 0)
+        prominence_row.addWidget(self.auto_prominence)
+        prominence_row.addWidget(self.peak_prominence, stretch=1)
         self.peak_distance = QSpinBox()
         self.peak_distance.setRange(1, 2147483647)
         self.peak_distance.setValue(1)
@@ -56,7 +66,7 @@ class PeakAnalysisPanel:
         for row, fields in enumerate((
             (("Mode", self.peak_mode), ("Polarity", self.peak_polarity)),
             (("Current (a.u.)", self.peak_target), ("Tip height (nm)", self.peak_height)),
-            (("Min prominence", self.peak_prominence), ("Distance (samples)", self.peak_distance)),
+            (("Min prominence", prominence_field), ("Distance (samples)", self.peak_distance)),
         )):
             for column, (label, field) in enumerate(fields):
                 settings.addWidget(QLabel(label), row * 2, column)
@@ -133,6 +143,7 @@ class PeakAnalysisPanel:
         self.peak_height.currentIndexChanged.connect(self.invalidate)
         self.peak_polarity.currentIndexChanged.connect(self.invalidate)
         self.peak_prominence.valueChanged.connect(self.invalidate)
+        self.auto_prominence.toggled.connect(self.invalidate)
         self.peak_distance.valueChanged.connect(self.invalidate)
         self.peak_spectrum.currentIndexChanged.connect(self._render_peak_plot)
         self.real_spectrum_selector.currentIndexChanged.connect(self._render_real_rf_input)
@@ -388,7 +399,7 @@ class PeakAnalysisPanel:
             if not spectra:
                 raise ValueError("No spectra loaded.")
             results = extract_spectra(
-                spectra, prominence=self.peak_prominence.value(),
+                spectra, prominence="auto" if self.auto_prominence.isChecked() else self.peak_prominence.value(),
                 distance=self.peak_distance.value(), polarity=self.peak_polarity.currentText(),
             )
         except Exception as error:
@@ -403,7 +414,7 @@ class PeakAnalysisPanel:
         self.peak_spectrum.setEnabled(True)
         count = sum(result.peaks.position.size for result in results)
         self.peak_export_button.setEnabled(count > 0)
-        self.peak_status.setText(f"{count} peaks in {len(results)} spectra.")
+        self._batch_status = f"{count} peaks in {len(results)} spectra."
         self._render_peak_plot()
         self._refresh_rf_analysis()
 
@@ -432,6 +443,12 @@ class PeakAnalysisPanel:
             return
         result = self.peak_results[index]
         spectrum, peaks = result.spectrum, result.peaks
+        detail = ""
+        if result.auto_thresholds:
+            minimum, maximum = min(result.auto_thresholds), max(result.auto_thresholds)
+            value = f"{minimum:.3g}" if minimum == maximum else f"{minimum:.3g} to {maximum:.3g}"
+            detail = f" Selected spectrum: auto prominence {value} {spectrum.signal_unit}."
+        self.peak_status.setText(self._batch_status + detail)
         self.peak_spectrum.setToolTip(spectrum.label)
         self.peak_table.setHorizontalHeaderLabels([
             "Position (V)", f"Height ({spectrum.signal_unit})",

@@ -70,14 +70,40 @@ during a run waits for completion; it does not terminate numerical workers.
 Temporary HTML is removed on close. Without Qt WebEngine, the window retains its
 fallback labels, extraction tables and CSV export rather than requiring a browser component.
 
+To compare spectra, open a CSV or folder in **Real Data**, select a spectrum,
+and click **Compare with simulation**. Choose a simulation HDF5 file if prompted.
+The two curves share a DC bias axis in volts. The left axis shows the simulated
+constant-current dI/dV or dZ/dV; the right axis shows measured lock-in X in mV.
+Use the spectrum picker, RF amplitude and current setpoint to change the comparison.
+The RF values in the legend identify each curve; they are not automatically matched.
+Uncheck **Overlay measured spectrum** to return to the simulation trace alone.
+
 Choose a source in Peak Extraction, select the simulated signal and current
-target or height when applicable, and extract peaks. RF Dependence uses those
+target or height when applicable, and extract peaks. **Min prominence: Auto**
+is on by default. For each contiguous finite segment it uses the larger of 4%
+of the 5th-to-95th percentile signal range and six estimated noise standard
+deviations (from the median absolute deviation of second differences; the
+noise term is omitted for segments shorter than nine samples). It does not
+smooth the data or identify FER order. The selected spectrum's effective
+threshold is shown in signal units. Uncheck **Auto** for a fixed threshold
+across the batch; zero retains all local maxima subject to the other settings.
+For monotonic measured sweeps, repeated biases are represented by the median
+lock-in signal at that bias for extraction only. RF Dependence uses those
 same measurements, excluding spectra with unknown RF metadata. Real RF
 assignments made with Set RF are session-only. RF matching uses a configurable
 maximum bias shift; peak shifts use the lowest observed RF per track as the
 reference. Changing extraction settings or loading a source invalidates both
 analyses. See [peak workflow](README.md#peak-extraction-and-rf-dependence) for
 units, matching limitations, and replicate handling.
+
+## Scientific plots
+
+Load the HDF5 in **Simulated Data** and the measured CSVs in **Real Data** as
+appropriate. In **Scientific Plots**, select a view and click **Plot**.
+
+- **Peak branches vs setpoint:** scans 11 logarithmically spaced simulated setpoints at one RF amplitude. Set the minimum bias below the first FER but above unrelated low-bias features. Each column ranks the auto-detected dZ/dV peaks by bias; rank is not a tracked state. The lower panel reports the lowest measured peak bias in that simulation minus the extrapolation of a linear fit to higher ranks against `(n - 1/4)^(2/3)`. No fit is shown for fewer than three peaks. Missing or extra peaks can invalidate the rank assignment.
+- **RF maps and residual:** select one measured sweep per known RF peak amplitude at otherwise identical conditions. Assign missing RF values in Peak Extraction. The fixed-height current mode requires `curr (nA)` and a zero-RF sweep; it phase-averages the measured DC current using 64 phase nodes. Only use it for open-loop data at the same fixed height. For feedback-on lock-in comparisons, select **Imported lock-in prediction** and load independently calculated readout predictions as CSVs with `bias (mV)`, `lockin-x (mV)` and RF metadata, one per amplitude. Predictions must represent the same channel and gain as the measured spectra. The first two maps share a color scale; the third is measured minus predicted. Missing coverage stays blank; the tool does not extrapolate.
+- **Aligned Z, dZ/dV and lock-in:** choose a simulation RF and setpoint plus a measured spectrum. The three panels share a bias axis but retain their own vertical units and native bias samples. RF amplitudes are displayed, not implicitly matched.
 
 ## Artifacts
 

@@ -22,6 +22,19 @@ def test_batch_extraction_preserves_rf_and_peak_measurements():
         assert result.peaks.prominence[0] == pytest.approx(1)
 
 
+@pytest.mark.parametrize("scale,polarity", [(1., "positive"), (-2e-8, "negative")])
+def test_auto_prominence_recovers_strong_and_weak_noisy_peaks(scale, polarity):
+    voltage = np.linspace(0, 5, 1001)
+    noise = np.random.default_rng(23).normal(0, .015, voltage.size)
+    signal = .02 * voltage + noise
+    for center, amplitude in [(1., 1.), (2.5, .28), (4., .55)]:
+        signal += amplitude * np.exp(-((voltage - center) / .12) ** 2)
+    spectrum = PeakSpectrum("noisy", voltage, scale * (signal + 3))
+    result, = extract_spectra([spectrum], prominence="auto", polarity=polarity)
+    np.testing.assert_allclose(result.peaks.position, [1, 2.5, 4], atol=.05)
+    np.testing.assert_array_equal(result.peaks.height, spectrum.signal[result.peaks.index])
+
+
 def test_peak_positions_are_not_quantized_to_the_voltage_grid():
     voltage = np.linspace(0, 4, 81)
     centers = 2 + np.linspace(0, 0.05, 11)
@@ -38,6 +51,25 @@ def test_extraction_does_not_bridge_invalid_regions():
     np.testing.assert_array_equal(result.peaks.index, [1, 5, 9])
     np.testing.assert_array_equal(result.peaks.position, [1, 5, 9])
     assert result.spectrum.rf_amplitude is None
+
+
+def test_auto_handles_gaps_flat_segments_and_different_scales():
+    signal = np.array([0, 2, 0, np.nan, 4, 4, 4, np.nan, 0, .01, 0])
+    result, = extract_spectra([PeakSpectrum("segments", np.arange(11.), signal)], prominence="auto")
+    np.testing.assert_array_equal(result.peaks.index, [1, 9])
+    strong, flat, weak = result.auto_thresholds
+    assert strong > weak > flat == 0
+
+
+def test_repeated_voltage_in_measured_sweep(tmp_path):
+    from fer_rf_sim.real_data import load_real_data
+
+    path = tmp_path / "sweep.csv"
+    path.write_text("bias (mV),lockin-x (mV)\n0,0\n0,2\n100,5\n200,0\n")
+    spectrum, = real_peak_spectra(load_real_data(path))
+    np.testing.assert_allclose(spectrum.signal, [.001, .005, 0])
+    result, = extract_spectra([spectrum], prominence="auto")
+    np.testing.assert_array_equal(result.peaks.index, [1])
 
 
 def test_empty_and_invalid_spectra():
