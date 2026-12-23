@@ -72,3 +72,7 @@ fer_output/*.h5
 profile_output.prof
 countdown/
 /*.png
+/pytest_out.txt
+/archive/legacy/**/*.py
+/FER_handoff/
+figures/

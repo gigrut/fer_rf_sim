@@ -5,4 +5,5 @@ include figure_helper.py
 include FER_spectrum_plotter.py FER_real_data_plotter.py FER_dZdV_peak_analysis.py FER_peak_index_analysis.py
 include Ag111*.py
 recursive-include tests *.py
-recursive-include archive *.py *.md
+include archive/README.md
+prune archive/legacy

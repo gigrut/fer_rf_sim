@@ -76,7 +76,7 @@ rerun the simulation to obtain corrected current and derived spectra.
 | `fer_output/` | Default simulation artifacts and LUT cache; unchanged location |
 | Root Python adapters | Legacy script/import compatibility during deprecation |
 | Root research recipes | Dataset-specific fitting; shared CSV and broadening helpers |
-| [archive](archive/README.md) | Verified, unchanged historical source snapshots |
+| [archive](archive/README.md) | Historical source locations and their supported replacements |
 
 New simulations have unique run IDs, full effective configuration and exact LUT
 linkage. Legacy datasets remain readable; missing provenance is marked unknown.
