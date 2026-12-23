@@ -27,7 +27,7 @@ plt.rcParams['mathtext.fontset'] = 'stix'  # For mathematical expressions
 # ---------------------------
 # User inputs
 # ---------------------------
-INPUT_PATH = r"C:\Users\willh\Downloads\FullSpectraData_4Averaged.csv"  # file OR directory
+INPUT_PATH = str(Path(__file__).resolve().parent / "data/raw/FullSpectraData_4Averaged.csv")
 DELIM = ","
 TARGET_SETPOINT = 1000
 TARGET_RF_FREQ = 2e8

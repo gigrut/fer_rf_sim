@@ -1,7 +1,7 @@
 """Compatibility configuration for legacy real-data analysis scripts.
 
-The real-data files are external to this repository. Set FER_REAL_DATA_CSV to
-an absolute CSV path or folder, or configure real_data.csv_path in fer_config.yaml.
+The default measured sweeps are included in the repository. Set FER_REAL_DATA_CSV
+to an alternate CSV path or folder, or configure real_data.csv_path in fer_config.yaml.
 """
 
 import os

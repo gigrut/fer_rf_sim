@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import numpy as np
 import matplotlib.pyplot as plt
 import matplotlib as mpl
@@ -12,7 +14,7 @@ BIAS_UNITS = 'mV'
 CALIBRATION_FREQUENCY = 10.0 #MHz
 CALIBRATION_POWER = -38.1 #dBm
 
-file_path = 'C:/Users/willh/OneDrive/Desktop/Ag111_SS_Broadening.csv'
+file_path = Path(__file__).resolve().parent / 'data/raw/Ag111_SS_Broadening.csv'
 dI_dV_col_name = 'dI/dV'  # Column name for dI/dV data
 
 # Read the CSV file

@@ -32,7 +32,7 @@ warnings.simplefilter(action='ignore', category=RuntimeWarning)
 # ---------------------------
 # Data Loading Configuration
 # ---------------------------
-INPUT_PATH = r"C:\Users\willh\Downloads\FullSpectraData_4Averaged.csv"  # file OR directory
+INPUT_PATH = str(Path(__file__).resolve().parent / "data/raw/FullSpectraData_4Averaged.csv")
 DELIM = ","
 TARGET_SETPOINT = 1000
 TARGET_RF_FREQ = 1e8

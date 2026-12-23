@@ -20,6 +20,6 @@ simulation:
 
 real_data:
   # Set this to a local CSV or folder, or use FER_REAL_DATA_CSV instead.
-  csv_path: C:/Users/willh/OneDrive/Desktop/Data/z_dependent_fer_shift_csv
+  csv_path: data/raw/z_dependent_fer_shift_csv
   setpoint: 1000
   peak_number: 1

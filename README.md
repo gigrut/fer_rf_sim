@@ -84,6 +84,15 @@ Existing scientific outputs are not migrated or overwritten by cleanup.
 
 ## Measured Data
 
+The author has approved public release of these dissertation measurement datasets in `data/raw/`:
+
+- `z_dependent_fer_shift_csv/`: 25 November instrument CSVs, used by the GUI directly.
+- `january_rf_sweep.zip`: original January archive with 36 VERT spectra. RF assignments are not inferred from file order or the source archive name.
+- `Ag111_SS_Broadening.csv`: Ag(111) surface-state broadening data.
+- `FullSpectraData_4Averaged.csv`: combined spectroscopy table used by the standalone spectrum analyses. This file uses **Git LFS**; after cloning, run `git lfs install` and `git lfs pull` to fetch its contents.
+
+This release covers measurement data, not the dissertation document, manuscript drafts, or unpublished handoff materials.
+
 Raw CSVs are separate from fitted-peak tables. Set `FER_REAL_DATA_CSV` or
 `real_data.raw_csv_path` for the GUI's raw file/folder. The legacy `csv_path` key
 remains an alias. Set `FER_FITTED_PEAKS_CSV` or `real_data.fitted_peaks_csv_path`
@@ -96,8 +105,7 @@ Unknown RF can be viewed, but RF-dependent analysis requires metadata. Fitted
 baselines require `RFEnabled` or a complete `real_data.baseline_files` mapping
 (filename to boolean, true means RF-off). The peak-index recipe requires
 `FER_PEAK_INDEX_MAPPING`, a YAML filename map containing `drift_reference`,
-`drift_offset_nm`, `z_shift_nm`, and optionally `rf_peak_v`. External CSVs are not
-included; dataset-specific fit results remain unverified.
+`drift_offset_nm`, `z_shift_nm`, and optionally `rf_peak_v`. Dataset-specific fit results remain unverified.
 
 ## Verification
 
